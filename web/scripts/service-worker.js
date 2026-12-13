@@ -19,7 +19,13 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const { request } = event
   const url = new URL(request.url)
-  if (request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return
+  if (url.pathname.startsWith('/api/v1/images/')) {
+    // Review images are immutable; the Reviews screen caches those in the offline deck.
+    event.respondWith((async () => await (await caches.open('recall-review-images')).match(request) ?? fetch(request))())
+    return
+  }
+  if (url.pathname.startsWith('/api/')) return
   if (request.mode !== 'navigate' && !assets.includes(url.pathname)) return
   event.respondWith((async () => {
     const cache = await caches.open(cacheName)

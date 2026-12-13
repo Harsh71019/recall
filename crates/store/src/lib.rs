@@ -10,6 +10,7 @@ pub mod guided;
 
 pub mod health;
 pub mod hud;
+pub mod images;
 pub mod imports;
 
 pub mod integrations;

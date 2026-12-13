@@ -706,3 +706,14 @@ summary::marker { color: var(--accent); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Image occlusion */
+.occlusion { position: relative; margin: 12px 0; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: #fff; line-height: 0; }
+.occlusion img { display: block; width: 100%; height: auto; user-select: none; -webkit-user-drag: none; }
+.occlusion.drawing { cursor: crosshair; touch-action: none; }
+.occlusion-mask { position: absolute; display: grid; place-items: center; border-radius: 4px; background: #5b6275; border: 1px solid rgba(0,0,0,.35); color: #fff; font: 600 13px/1 'Geist Mono', monospace; }
+.occlusion-mask.active { background: color-mix(in srgb, var(--accent) 88%, #000); border-color: #fff; box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 50%, transparent); }
+.occlusion-mask.revealed { background: transparent; border: 2px solid var(--accent); }
+.occlusion-labels { display: grid; gap: 8px; padding-left: 22px; margin: 0 0 8px; }
+.occlusion-labels li { display: flex; gap: 8px; align-items: center; }
+.occlusion-labels input { flex: 1; min-width: 0; }

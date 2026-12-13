@@ -14,6 +14,32 @@ export type Card = {
   retentionPercent?: number
   topicPolicyRevision?: number
   interleaveFamily?: string | null
+  imageId?: string
+  occlusion?: Occlusion
+}
+
+export type Rect = { x: number; y: number; w: number; h: number }
+export type Occlusion = { masks: Rect[]; active: number }
+
+const imageCache = 'recall-review-images'
+
+export function imageUrl(id: string) {
+  return '/api/v1/images/' + id
+}
+
+/** Keeps the images of cards in the offline deck, so occlusion cards work offline. */
+async function cacheImages(cards: Card[]) {
+  if (!('caches' in window)) return
+  const cache = await caches.open(imageCache)
+  const wanted = new Set(cards.flatMap(card => card.imageId ? [new URL(imageUrl(card.imageId), location.origin).href] : []))
+  for (const request of await cache.keys()) {
+    if (!wanted.has(request.url)) await cache.delete(request)
+  }
+  for (const url of wanted) {
+    if (await cache.match(url)) continue
+    const response = await fetch(url)
+    if (response.ok) await cache.put(url, response)
+  }
 }
 
 type Deck = { cards: Card[]; serverNow: number; paramsId: string; weights?: number[] | null; truncated: boolean; familyLastTopics?: Record<string, string> }
@@ -247,6 +273,8 @@ async function sync() {
   const response = await apiFetch('/cards/offline', { cache: 'no-store' })
   if (!response.ok) throw new Error('Could not refresh the local review queue.')
   const snapshot: Deck = await response.json()
+  // A missing image only affects that card; the deck itself is still saved.
+  await cacheImages(snapshot.cards).catch(() => undefined)
   return updateVault(vault => {
     if (!vault.snapshot || snapshot.serverNow >= vault.snapshot.serverNow) {
       vault.snapshot = { ...snapshot, clockOffset: snapshot.serverNow - Date.now() }
@@ -274,6 +302,7 @@ export async function clearOfflineReviews(signOut: () => Promise<void>) {
       }
       delete vault.snapshot
     })
+    if ('caches' in window) await caches.delete(imageCache)
     await signOut()
   }
   if ('locks' in navigator) await navigator.locks.request('recall-review-sync', finish)

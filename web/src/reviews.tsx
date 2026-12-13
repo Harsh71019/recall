@@ -3,6 +3,7 @@ import SpotlightCard from './components/react-bits/SpotlightCard'
 import { request } from './journal'
 import ReviewCalibration, { type Calibration } from './review-calibration'
 import ReviewTopics, { type TopicPolicy } from './review-topics'
+import { OcclusionEditor, OcclusionView } from './occlusion'
 import { acknowledgeConflict, dueCards, queueRating, readVault, syncReviews, type Vault } from './offline-reviews'
 
 type Retention = { topic: string; recalled: number; reviewed: number; wilson95: [number, number] | null }
@@ -21,8 +22,15 @@ export default function Reviews({ active, offline, source }: { active: boolean; 
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
+  const [topic, setTopic] = useState(source?.goal.slice(0, 120) ?? '')
+  const [kind, setKind] = useState('basic')
   const queue = vault ? dueCards(vault) : []
   const card = queue.find(item => item.id === revealedCard) ?? queue[0]
+
+  useEffect(() => {
+    setTopic(source?.goal.slice(0, 120) ?? '')
+    if (source) setKind(current => current === 'image_occlusion' ? 'basic' : current)
+  }, [source?.id])
 
   async function load() {
     setVault(await readVault())
@@ -86,7 +94,7 @@ export default function Reviews({ active, offline, source }: { active: boolean; 
     const form = event.currentTarget
     const fields = Object.fromEntries(new FormData(form))
     void run(async () => {
-      await request<string>('/cards', 'POST', { ...fields, sourceAttemptId: source?.id })
+      await request<string>('/cards', 'POST', { ...fields, topic, kind, sourceAttemptId: source?.id })
       form.reset()
       setMessage('Card added to the review queue.')
       await load()
@@ -138,6 +146,8 @@ export default function Reviews({ active, offline, source }: { active: boolean; 
         {card ? <>
           <p className="eyebrow">{card.topic}</p>
           <p className="answer">{card.front}</p>
+          {card.imageId && card.occlusion && <OcclusionView key={card.id} imageId={card.imageId} occlusion={card.occlusion}
+            revealed={revealedCard === card.id} />}
           {revealedCard === card.id ? <>
             <div className="review-answer"><h3>Reference answer</h3><p className="answer">{card.back}</p></div>
             <div className="actions">
@@ -151,19 +161,25 @@ export default function Reviews({ active, offline, source }: { active: boolean; 
           ? 'No cards due.' : 'Open Reviews while online to save your deck on this device.'}</p>}
       </SpotlightCard>
       <SpotlightCard className="review-card" spotlightColor="var(--accent)">
-        <form key={source?.id} onSubmit={add}>
-          <h2>Add a card</h2>
-          {source && <p className="muted">Linked to a sample for {source.goal}.</p>}
-          <label htmlFor="topic">Topic</label>
-          <input name="topic" id="topic" required maxLength={120} defaultValue={source?.goal.slice(0, 120)} />
-          <label htmlFor="card-kind">Card type</label>
-          <select name="kind" id="card-kind"><option value="basic">Basic</option><option value="cloze">Fill in the blank</option><option value="free_recall">Free recall</option></select>
+        <h2>Add a card</h2>
+        {source && <p className="muted">Linked to a sample for {source.goal}.</p>}
+        <label htmlFor="topic">Topic</label>
+        <input name="topic" id="topic" required maxLength={120} value={topic} onChange={event => setTopic(event.target.value)} />
+        <label htmlFor="card-kind">Card type</label>
+        <select name="kind" id="card-kind" value={kind} onChange={event => setKind(event.target.value)}>
+          <option value="basic">Basic</option><option value="cloze">Fill in the blank</option>
+          <option value="free_recall">Free recall</option>{!source && <option value="image_occlusion">Image occlusion</option>}
+        </select>
+        {kind === 'image_occlusion' ? <OcclusionEditor topic={topic} disabled={!online} onCreated={count => {
+          setMessage(count === 1 ? 'Card added to the review queue.' : `${count} cards added to the review queue.`)
+          void run(load)
+        }} /> : <form id="add-card" key={source?.id} onSubmit={add}>
           <label htmlFor="front">Prompt</label>
           <textarea name="front" id="front" rows={2} required maxLength={8000} />
           <label htmlFor="back">Reference answer</label>
           <textarea name="back" id="back" rows={2} required maxLength={16000} />
           <div className="actions"><button disabled={!online}>Add card</button></div>
-        </form>
+        </form>}
       </SpotlightCard>
     </fieldset>
     <SpotlightCard className="review-card retention-card" spotlightColor="var(--accent)">

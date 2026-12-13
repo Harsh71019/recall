@@ -8,6 +8,7 @@ mod auth;
 mod experiments;
 mod health;
 mod health_import;
+mod images;
 mod imports;
 mod weekly;
 
@@ -191,6 +192,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .merge(analysis::routes(study_zone))
         .merge(weekly::routes(study_zone))
         .merge(imports::routes(study_zone))
+        .merge(images::routes())
         .merge(routines::routes())
         .with_state(pool.clone())
         .route_layer(axum::middleware::from_fn_with_state(

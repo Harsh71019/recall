@@ -35,6 +35,10 @@ pub struct Card {
     retention_percent: i16,
     topic_policy_revision: i32,
     interleave_family: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    image_id: Option<Uuid>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    occlusion: Option<serde_json::Value>,
 }
 
 #[derive(Deserialize)]
@@ -136,7 +140,8 @@ async fn cards_by_date(
                 s.last_review_at, s.stability, s.difficulty,
                 coalesce(p.retention_percent,$3) AS retention_percent,
                 coalesce(p.revision,0) AS topic_policy_revision,
-                CASE WHEN p.interleave THEN p.family END AS interleave_family
+                CASE WHEN p.interleave THEN p.family END AS interleave_family,
+                i.image_id, i.occlusion
          FROM card_state s JOIN review_item i ON i.id = s.item_id
          LEFT JOIN review_topic_current p ON p.topic=i.topic
          WHERE s.due_at <= $1 ORDER BY s.due_at, i.id LIMIT $2",
