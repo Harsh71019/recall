@@ -9,13 +9,14 @@ type Span = { maxCorrectSpan: number | null; correctTrials: number; totalTrials:
 type Score =
   | { protocol: 'sart-v1'; commissionErrors: number; noGoTrials: number; omissionErrors: number; goTrials: number; meanGoRtMs: number | null; goRtCv: number | null }
   | { protocol: 'digit-span-v1'; forward: Span; backward: Span }
+  | { protocol: 'n-back-v1'; hits: number; targets: number; falseAlarms: number; nonTargets: number; dPrime: number; meanHitRtMs: number | null }
 
 export type Result = {
   context?: TestContext | null; id: string; protocol: BatteryProtocol; measuredHz: number; frameJitterMs: number
   invalidReason: string | null; recordedAt: number; score: Score | null
 }
 
-const names = { 'sart-v1': 'Go/No-Go (SART)', 'digit-span-v1': 'Digit span' }
+const names = { 'sart-v1': 'Go/No-Go (SART)', 'digit-span-v1': 'Digit span', 'n-back-v1': '2-back (optional)' }
 
 export function ScoreText({ score }: { score: Score }) {
   if (score.protocol === 'sart-v1') {
@@ -23,6 +24,12 @@ export function ScoreText({ score }: { score: Score }) {
       {' · '}{score.omissionErrors} / {score.goTrials} omissions
       {' · '}{score.meanGoRtMs?.toFixed(0) ?? '—'} ms mean Go response
       {' · '}{score.goRtCv === null ? '—' : (score.goRtCv * 100).toFixed(1) + '%'} RT CV</p>
+  }
+  if (score.protocol === 'n-back-v1') {
+    return <p>{score.hits} / {score.targets} matches detected
+      {' · '}{score.falseAlarms} / {score.nonTargets} false alarms
+      {' · '}d′ {score.dPrime.toFixed(2)}
+      {' · '}{score.meanHitRtMs?.toFixed(0) ?? '—'} ms mean match response</p>
   }
   return <p>Forward: max {score.forward.maxCorrectSpan ?? '—'}, {score.forward.correctTrials}/{score.forward.totalTrials} correct
     {' · '}Backward: max {score.backward.maxCorrectSpan ?? '—'}, {score.backward.correctTrials}/{score.backward.totalTrials} correct</p>
@@ -124,6 +131,8 @@ export default function Battery({ active, deviceId, guided, fixedProtocol }: {
         </select></>}
         <p className="muted">{protocol === 'sart-v1'
           ? 'Press Space or tap for every digit except 3. The test runs for about three and a half minutes.'
+          : protocol === 'n-back-v1'
+          ? 'A letter appears every three seconds. Press Space or tap when it matches the letter shown two before. The test runs for about three minutes. It is optional, tracked separately and not part of the daily battery.'
           : 'Remember the digits as they appear. Enter them in order for the first part and in reverse for the second part. Leave the answer empty if you cannot recall them.'}</p>
         {!guided && <AttentionContextFields form={testContext} id="battery-caffeine" />}
         <div className="actions"><button disabled={testContext.loading} onClick={start}>Start assessment</button></div>

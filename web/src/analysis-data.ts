@@ -85,6 +85,7 @@ const protocolNames: Record<string, string> = {
   'pvt-10-v1': '10-minute vigilance',
   'sart-v1': 'Go/No-Go',
   'digit-span-v1': 'Digit span',
+  'n-back-v1': '2-back',
 }
 
 export function cohortKey(cohort: Cohort) {

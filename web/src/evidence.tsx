@@ -33,6 +33,13 @@ const evidence = [
     sources: [{ label: 'Bartels et al., repeat testing', href: 'https://doi.org/10.1186/1471-2202-11-118' }],
   },
   {
+    title: '2-back',
+    strength: 'Mixed evidence, optional task',
+    definition: 'A match is a letter equal to the one shown two trials earlier. Sensitivity (d′) compares the match hit rate with the false-alarm rate on other letters, using a log-linear correction so perfect or zero rates stay finite.',
+    interpretation: 'Published split-half reliability for n-back variants ranged from 0.26 to 0.86, and its correlations with other working-memory tasks were weak and inconsistent. Recall keeps it outside the daily battery and shows its own split-half consistency in Trends.',
+    sources: [{ label: 'Jaeggi et al., n-back validity', href: 'https://doi.org/10.1080/09658211003702171' }],
+  },
+  {
     title: 'Practice-adjusted trends',
     strength: 'Exploratory personal evidence',
     definition: 'Recall fits a robust practice curve for one metric, test version, device and refresh-rate tier. It compares later sessions with the first 14 eligible sessions after the fitted gain levels off.',

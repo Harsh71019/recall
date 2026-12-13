@@ -114,11 +114,36 @@ const SPAN_METRICS: &[Metric] = &[
     ),
 ];
 
+const NBACK_METRICS: &[Metric] = &[
+    Metric::new(
+        "d-prime",
+        "Sensitivity (d′)",
+        "d′",
+        Improvement::Higher,
+        true,
+    ),
+    Metric::new(
+        "false-alarms",
+        "False alarms",
+        "responses",
+        Improvement::Lower,
+        true,
+    ),
+    Metric::new(
+        "hit-rt",
+        "Mean response time on matches",
+        "ms",
+        Improvement::Lower,
+        true,
+    ),
+];
+
 fn metrics(protocol: &str) -> &'static [Metric] {
     match protocol {
         "pvt-b-v1" | "pvt-10-v1" => PVT_METRICS,
         "sart-v1" => SART_METRICS,
         "digit-span-v1" => SPAN_METRICS,
+        "n-back-v1" => NBACK_METRICS,
         _ => &[],
     }
 }
@@ -488,6 +513,9 @@ fn battery_value(score: &Score, metric: &str) -> Option<f64> {
         (Score::DigitSpan { backward, .. }, "backward-correct") => {
             Some(backward.correct_trials as f64)
         }
+        (Score::NBack { d_prime, .. }, "d-prime") => Some(*d_prime),
+        (Score::NBack { false_alarms, .. }, "false-alarms") => Some(*false_alarms as f64),
+        (Score::NBack { mean_hit_rt_ms, .. }, "hit-rt") => *mean_hit_rt_ms,
         _ => None,
     }
 }
@@ -533,7 +561,46 @@ fn battery_halves(raw: &Trials, metric: &str) -> Option<[f64; 2]> {
             }
             rate_halves(halves)
         }
+        Trials::NBack(trials) => nback_halves(trials, metric),
     }
+}
+
+/// Odd/even halves over scorable 2-back trials. False alarms are scaled to the
+/// full non-target count so each half estimates the whole-session value.
+fn nback_halves(trials: &[recall_metrics::NBackTrial], metric: &str) -> Option<[f64; 2]> {
+    let scorable: Vec<_> = (recall_metrics::NBACK_N..trials.len())
+        .map(|index| (recall_metrics::nback_target(trials, index), &trials[index]))
+        .collect();
+    let half = |parity: usize| -> Option<f64> {
+        let items = scorable
+            .iter()
+            .enumerate()
+            .filter(|(index, _)| index % 2 == parity)
+            .map(|(_, item)| *item);
+        let [hits, misses, false_alarms, rejections] = recall_metrics::nback_counts(items.clone());
+        match metric {
+            "d-prime" => (hits + misses > 0 && false_alarms + rejections > 0).then(|| {
+                recall_metrics::d_prime(
+                    hits,
+                    hits + misses,
+                    false_alarms,
+                    false_alarms + rejections,
+                )
+            }),
+            "false-alarms" => (false_alarms + rejections > 0).then(|| false_alarms as f64 * 2.0),
+            "hit-rt" => {
+                let rts: Vec<f64> = items
+                    .filter(|(target, _)| *target)
+                    .filter_map(|(_, trial)| {
+                        trial.response_ms.map(|response| response - trial.onset_ms)
+                    })
+                    .collect();
+                (!rts.is_empty()).then(|| rts.iter().sum::<f64>() / rts.len() as f64)
+            }
+            _ => None,
+        }
+    };
+    Some([half(0)?, half(1)?])
 }
 
 fn rate_halves([(a, na), (b, nb)]: [(f64, usize); 2]) -> Option<[f64; 2]> {

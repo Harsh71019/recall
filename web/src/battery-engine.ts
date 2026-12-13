@@ -1,12 +1,14 @@
 import type { TestContext } from './attention-context'
 import { frameCadence } from './frame-cadence'
 
-export type BatteryProtocol = 'sart-v1' | 'digit-span-v1'
+export type BatteryProtocol = 'sart-v1' | 'digit-span-v1' | 'n-back-v1'
 export type InvalidReason = 'visibility' | 'focus' | 'stopped' | 'frame timing'
 
 type SartTrial = { digit: number; onsetMs: number; responseMs?: number }
 type DigitTrial = { digits: string; response: string; backward: boolean }
+type NBackTrial = { letter: string; onsetMs: number; responseMs?: number }
 type TrialData = { protocol: 'sart-v1'; trials: SartTrial[] } | { protocol: 'digit-span-v1'; trials: DigitTrial[] }
+  | { protocol: 'n-back-v1'; trials: NBackTrial[] }
 
 export type Assessment = {
   context?: TestContext
@@ -26,6 +28,31 @@ const DIGIT_INTERVAL = 1000
 const DIGIT_VISIBLE = 750
 const MIN_SPAN = 2
 const MAX_SPAN = 9
+const NBACK_INTERVAL = 3000
+const NBACK_VISIBLE = 500
+const NBACK_TRIALS = 62
+const NBACK_TARGETS = 20
+const NBACK_LETTERS = 'BFHKMPRT'
+
+/** 62 letters with exactly 20 two-back matches among trials 3–62 and no accidental ones. */
+export function nbackSequence() {
+  const positions = Array.from({ length: NBACK_TRIALS - 2 }, (_, index) => index + 2)
+  for (let i = positions.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[positions[i], positions[j]] = [positions[j], positions[i]]
+  }
+  const targets = new Set(positions.slice(0, NBACK_TARGETS))
+  const letters: string[] = []
+  for (let index = 0; index < NBACK_TRIALS; index++) {
+    if (targets.has(index)) {
+      letters.push(letters[index - 2])
+      continue
+    }
+    const choices = [...NBACK_LETTERS].filter(letter => letter !== letters[index - 2] && letter !== letters[index - 1])
+    letters.push(choices[Math.floor(Math.random() * choices.length)])
+  }
+  return letters
+}
 
 function sequence(length: number) {
   const digits: number[] = []
@@ -55,6 +82,10 @@ export function runBattery(protocol: BatteryProtocol, deviceId: string, display:
   const id = crypto.randomUUID()
   const frames: number[] = []
   const sart: SartTrial[] = []
+  const nback: NBackTrial[] = []
+  const letters = protocol === 'n-back-v1' ? nbackSequence() : []
+  const timed = protocol !== 'digit-span-v1'
+  const interval = protocol === 'n-back-v1' ? NBACK_INTERVAL : SART_INTERVAL
   const digitSpan: DigitTrial[] = []
   const targets = protocol === 'sart-v1' ? sartSequence() : []
   let raf = 0
@@ -90,15 +121,17 @@ export function runBattery(protocol: BatteryProtocol, deviceId: string, display:
     document.removeEventListener('keydown', keydown)
     finish(start === undefined ? undefined : {
       id, deviceId, measuredHz: 1000 / frameMean, frameJitterMs, invalidReason,
-      data: protocol === 'sart-v1' ? { protocol, trials: sart } : { protocol, trials: digitSpan },
+      data: protocol === 'sart-v1' ? { protocol, trials: sart }
+        : protocol === 'n-back-v1' ? { protocol, trials: nback } : { protocol, trials: digitSpan },
     })
   }
 
   function respond(timestamp: number) {
-    if (protocol !== 'sart-v1' || start === undefined || ended) return
-    const trial = sart.at(-1)
+    if (!timed || start === undefined || ended) return
+    const log: { onsetMs: number; responseMs?: number }[] = protocol === 'n-back-v1' ? nback : sart
+    const trial = log.at(-1)
     const elapsed = timestamp - start
-    if (trial && trial.responseMs === undefined && elapsed >= trial.onsetMs && elapsed < sart.length * SART_INTERVAL) {
+    if (trial && trial.responseMs === undefined && elapsed >= trial.onsetMs && elapsed < log.length * interval) {
       trial.responseMs = elapsed
     }
   }
@@ -129,7 +162,7 @@ export function runBattery(protocol: BatteryProtocol, deviceId: string, display:
   const hidden = () => { if (document.hidden) stop('visibility') }
   const blurred = () => stop('focus')
   function keydown(event: KeyboardEvent) {
-    if (protocol === 'sart-v1' && event.code === 'Space' && !event.repeat
+    if (timed && event.code === 'Space' && !event.repeat
       && !(event.target instanceof HTMLButtonElement)) {
       event.preventDefault()
       respond(event.timeStamp)
@@ -161,6 +194,13 @@ export function runBattery(protocol: BatteryProtocol, deviceId: string, display:
         if (index === sart.length) sart.push({ digit: targets[index], onsetMs: elapsed })
         const trial = sart.at(-1)
         show(trial && elapsed - trial.onsetMs < SART_VISIBLE ? String(trial.digit) : '+')
+      } else if (protocol === 'n-back-v1') {
+        const elapsed = now - start
+        const index = Math.floor(elapsed / NBACK_INTERVAL)
+        if (index >= letters.length) return stop()
+        if (index === nback.length) nback.push({ letter: letters[index], onsetMs: elapsed })
+        const trial = nback.at(-1)
+        show(trial && elapsed - trial.onsetMs < NBACK_VISIBLE ? trial.letter : '+')
       } else if (!waitingForAnswer) {
         digitStart ??= now
         const elapsed = now - digitStart

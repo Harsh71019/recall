@@ -13,7 +13,7 @@ function deviceId() {
 const tabs = [
   ['guided', 'Daily battery'],
   ['pvt', 'Vigilance'],
-  ['battery', 'Go/No-Go and digit span'],
+  ['battery', 'Go/No-Go, digit span and 2-back'],
 ] as const
 
 export default function Attention({ active }: { active: boolean }) {
