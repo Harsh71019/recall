@@ -44,7 +44,7 @@ FROM runtime AS worker
 COPY --from=rust /out/recall-worker /usr/local/bin/recall-worker
 ENTRYPOINT ["/usr/local/bin/recall-worker"]
 
-FROM nginx:1.29-alpine AS web
+FROM nginx:1.27-alpine AS web
 COPY deployment/docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=web-build /src/web/dist /usr/share/nginx/html
 EXPOSE 80
