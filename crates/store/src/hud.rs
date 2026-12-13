@@ -5,7 +5,7 @@ use recall_scheduler::MemoryState;
 use serde::Serialize;
 use sqlx::PgPool;
 
-use crate::{StoreError, fsrs_models};
+use crate::{StoreError, automation, fsrs_models};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -16,6 +16,8 @@ pub struct Hud {
     due_reviews: usize,
     fading_cards: usize,
     battery: Battery,
+    /// False on rest days of the battery schedule.
+    battery_day: bool,
 }
 
 #[derive(Default, Serialize)]
@@ -92,6 +94,7 @@ pub async fn snapshot(
     .await?;
     let scheduler = fsrs_models::active(&mut tx).await?.scheduler()?;
     tx.commit().await?;
+    let battery_day = automation::is_battery_day(&automation::battery_days(pool).await?, day);
 
     let mut hud = Hud {
         version: 1,
@@ -100,6 +103,7 @@ pub async fn snapshot(
         due_reviews: 0,
         fading_cards: 0,
         battery,
+        battery_day,
     };
     let mut topics: BTreeMap<String, (Topic, f64)> = BTreeMap::new();
     let epoch = now.timestamp_millis();
@@ -137,6 +141,26 @@ pub async fn snapshot(
 }
 
 impl Home {
+    pub fn due_reviews(&self) -> usize {
+        self.hud.due_reviews
+    }
+
+    pub fn fading_cards(&self) -> usize {
+        self.hud.fading_cards
+    }
+
+    pub fn battery_day(&self) -> bool {
+        self.hud.battery_day
+    }
+
+    /// Whether today's battery was completed or deliberately ended.
+    pub fn battery_finished(&self) -> bool {
+        matches!(
+            self.hud.battery.status,
+            BatteryStatus::Complete | BatteryStatus::EndedEarly
+        )
+    }
+
     pub fn into_hud(self) -> Hud {
         self.hud
     }

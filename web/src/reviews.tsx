@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import SpotlightCard from './components/react-bits/SpotlightCard'
+import CardDrafts from './card-drafts'
 import { request } from './journal'
 import ReviewCalibration, { type Calibration } from './review-calibration'
 import ReviewTopics, { type TopicPolicy } from './review-topics'
@@ -140,6 +141,7 @@ export default function Reviews({ active, offline, source }: { active: boolean; 
       })}>Dismiss</button>
     </div>)}
     {message && <p className="muted review-message" role="status">{message}</p>}
+    <CardDrafts active={active} online={online} onAccepted={() => void run(load)} />
     <fieldset className="practice-grid" disabled={pending}>
       <SpotlightCard className="review-card" spotlightColor="var(--accent)">
         <h2>Due review</h2>

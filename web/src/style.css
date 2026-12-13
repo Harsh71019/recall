@@ -717,3 +717,18 @@ summary::marker { color: var(--accent); }
 .occlusion-labels { display: grid; gap: 8px; padding-left: 22px; margin: 0 0 8px; }
 .occlusion-labels li { display: flex; gap: 8px; align-items: center; }
 .occlusion-labels input { flex: 1; min-width: 0; }
+
+.card-drafts { margin-bottom: 1rem; }
+.card-draft-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
+.card-draft-list li { border-top: 1px solid var(--border, rgba(255, 255, 255, 0.1)); padding-top: 0.75rem; }
+.card-draft-list blockquote { margin: 0.25rem 0 0.5rem; padding-left: 0.75rem; border-left: 2px solid var(--accent); font-size: 0.875rem; }
+.card-draft-front { font-weight: 600; }
+.card-draft-list textarea { width: 100%; min-height: 4rem; }
+.battery-days { display: flex; flex-wrap: wrap; gap: 0.375rem; border: 0; padding: 0; margin: 1rem 0 0; }
+.battery-days legend { width: 100%; margin-bottom: 0.375rem; font-size: 0.875rem; }
+.battery-days button {
+  min-width: 3rem; padding: 0.5rem; border-radius: 0.75rem; font-weight: 600;
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.14)); background: transparent; color: var(--muted, #8b93a7);
+}
+.battery-days button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: #0b1020; }
+.battery-days button:disabled { opacity: 1; cursor: default; }

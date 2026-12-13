@@ -8,6 +8,8 @@ pub mod experiments;
 pub mod fsrs_models;
 pub mod guided;
 
+pub mod automation;
+pub mod card_drafts;
 pub mod health;
 pub mod hud;
 pub mod images;

@@ -1,6 +1,8 @@
 use std::{env, time::Duration};
 
 mod audit;
+mod leetcode;
+mod notify;
 mod restore;
 
 use recall_store::fsrs_models;
@@ -231,8 +233,51 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let ollama = env::var_os("RECALL_OLLAMA_MODEL")
         .map(|_| Ollama::from_env())
         .transpose()?;
+    let zone: chrono_tz::Tz = env::var("RECALL_HUD_TIME_ZONE")
+        .unwrap_or_else(|_| "UTC".into())
+        .parse()
+        .map_err(|_| "RECALL_HUD_TIME_ZONE must be an IANA time zone")?;
+    let ntfy = notify::Ntfy::from_env(zone)?;
+    let leetcode = leetcode::LeetCode::from_env(zone)?;
     let mut next_fit = tokio::time::Instant::now();
+    let mut next_notify = tokio::time::Instant::now();
+    let mut next_leetcode = tokio::time::Instant::now();
+    let mut alerted_cards = 0;
     loop {
+        if !once && tokio::time::Instant::now() >= next_notify {
+            if let Some(ntfy) = &ntfy {
+                if let Err(error) = ntfy.tick(&pool).await {
+                    eprintln!("Notifications: {error}");
+                }
+                // One alert when a new batch of suggested cards arrives, not one per card.
+                if let Ok(waiting) = recall_store::card_drafts::pending_count(&pool).await {
+                    if waiting >= alerted_cards + 5 || (alerted_cards == 0 && waiting > 0) {
+                        let body =
+                            format!("{waiting} suggested review cards are waiting for approval.");
+                        if ntfy
+                            .send("Recall cards ready", &body, "card_index", 2)
+                            .await
+                            .is_ok()
+                        {
+                            alerted_cards = waiting;
+                        }
+                    } else if waiting < alerted_cards {
+                        alerted_cards = waiting;
+                    }
+                }
+            }
+            next_notify = tokio::time::Instant::now() + Duration::from_secs(300);
+        }
+        if !once && tokio::time::Instant::now() >= next_leetcode {
+            if let Some(leetcode) = &leetcode {
+                match leetcode.sync(&pool).await {
+                    Ok(0) => {}
+                    Ok(new) => eprintln!("LeetCode: imported {new} solves"),
+                    Err(error) => eprintln!("{error}"),
+                }
+            }
+            next_leetcode = tokio::time::Instant::now() + Duration::from_secs(3 * 3600);
+        }
         if !once && tokio::time::Instant::now() >= next_fit {
             match fit_once(&pool).await {
                 Ok("not-due") => {}

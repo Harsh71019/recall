@@ -136,6 +136,28 @@ Saving an explanation also queues rubric feedback. The worker uses the frozen ru
 
 Run `cargo run --locked -p recall-worker -- --audit /path/to/held-out-grades.json` with the Ollama environment above to report criterion agreement, false passes, false failures and abstentions by domain and question type. Use [grading-example.json](audit/grading-example.json) as a format example. Its agent-authored practice labels are for exercising the command. A human-reviewed holdout kept out of prompt development is required for measuring live grading accuracy.
 
+## Automations
+
+These cut down time spent in the app. All are optional.
+
+- **Suggested cards.** Each distinct study passage queues a card job for the study agent
+  (`/api/v1/agent/study/cards/*`, same token and lease rules as drafts and grades). The agent
+  returns up to 8 basic or cloze cards, each anchored to a verbatim passage quote. They appear
+  under **Reviews → Suggested cards**, where Keep, Edit or Skip takes one tap. Kept cards are due
+  immediately.
+- **Battery days.** The daily battery is planned only on chosen weekdays (default Mon, Tue, Thu,
+  Sat). Change them under **Attention → Daily battery**. Rest days skip the nudge; the battery
+  can still be taken. The display feed reports `batteryDay`.
+- **Notifications.** With `RECALL_NTFY_URL` set, the worker posts to ntfy: a morning message from
+  `RECALL_NOTIFY_MORNING_HOUR` (default 8) listing due cards, the battery on battery days,
+  suggested cards and study questions to check, but only if something is waiting; a Sunday
+  summary after 19:00; and an alert when new suggested cards arrive. Each is sent once per day or
+  week, using `RECALL_HUD_TIME_ZONE`.
+- **LeetCode import.** With `RECALL_LEETCODE_USERNAME` set, the worker imports your recent
+  accepted solves every 3 hours through the DSA import, under the source "LeetCode". It reads
+  LeetCode's public recent-submissions list (the last 20), so no login is stored; solves older
+  than that must come in through the file import.
+
 ## Homelab display feed
 
 In **Practice → Homelab display integration**, create a HUD read token. `GET /api/v1/stats/hud` accepts it as a bearer credential and returns due reviews, reviewed cards with FSRS recall estimates below 80%, and guided battery progress for the current day. Set `RECALL_HUD_TIME_ZONE` to the owner’s IANA time zone if it differs from `Asia/Kolkata`.

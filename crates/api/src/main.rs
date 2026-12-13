@@ -1,5 +1,6 @@
 mod agent;
 mod analysis;
+mod automation;
 mod hud;
 mod integrations;
 mod routines;
@@ -199,6 +200,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .merge(weekly::routes(study_zone))
         .merge(imports::routes(study_zone))
         .merge(images::routes())
+        .merge(automation::routes())
         .merge(routines::routes())
         .with_state(pool.clone())
         .route_layer(axum::middleware::from_fn_with_state(

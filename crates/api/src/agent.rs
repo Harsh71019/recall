@@ -14,6 +14,7 @@ use axum::{
     routing::post,
 };
 use recall_store::{
+    card_drafts::{self, CARD_INSTRUCTIONS},
     integrations::{self, Scope},
     study_grading::{self, CriterionFeedback, GRADER_VERSION, GRADING_INSTRUCTIONS},
     study_questions::{self, DRAFT_INSTRUCTIONS, Draft, PROMPT_VERSION},
@@ -38,6 +39,12 @@ pub fn routes() -> Router<PgPool> {
         .route(
             "/api/v1/agent/study/drafts/{job}/release",
             post(release_draft),
+        )
+        .route("/api/v1/agent/study/cards/claim", post(claim_cards))
+        .route("/api/v1/agent/study/cards/{job}", post(submit_cards))
+        .route(
+            "/api/v1/agent/study/cards/{job}/release",
+            post(release_cards),
         )
         .route("/api/v1/agent/study/grades/claim", post(claim_grade))
         .route("/api/v1/agent/study/grades/{job}", post(submit_grade))
@@ -82,16 +89,25 @@ fn checked_model(model: &str) -> Result<String, ApiError> {
 
 async fn status(State(pool): State<PgPool>, headers: HeaderMap) -> Result<Response, ApiError> {
     authorize(&pool, &headers).await?;
-    let (drafts, grades): (i64, i64) = sqlx::query_as(
-        "SELECT (SELECT count(*) FROM study_preparation
-                 WHERE (status='queued' AND next_attempt_at<=now()) OR (status='running' AND lease_until<=now())),
-                (SELECT count(*) FROM study_grade
-                 WHERE (status='queued' AND next_attempt_at<=now()) OR (status='running' AND lease_until<=now()))",
-    )
+    let waiting = |table: &str| {
+        format!(
+            "(SELECT count(*) FROM {table}
+              WHERE (status='queued' AND next_attempt_at<=now()) OR (status='running' AND lease_until<=now()))"
+        )
+    };
+    let (drafts, grades, cards): (i64, i64, i64) = sqlx::query_as(&format!(
+        "SELECT {}, {}, {}",
+        waiting("study_preparation"),
+        waiting("study_grade"),
+        waiting("card_preparation")
+    ))
     .fetch_one(&pool)
     .await
     .map_err(recall_store::StoreError::from)?;
-    Ok(Json(json!({ "draftsWaiting": drafts, "gradesWaiting": grades })).into_response())
+    Ok(
+        Json(json!({ "draftsWaiting": drafts, "gradesWaiting": grades, "cardsWaiting": cards }))
+            .into_response(),
+    )
 }
 
 async fn claim_draft(State(pool): State<PgPool>, headers: HeaderMap) -> Result<Response, ApiError> {
@@ -242,5 +258,75 @@ async fn release_grade(
         .await?
         .ok_or_else(lease_lost)?;
     study_grading::retry(&pool, &job).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn claim_cards(State(pool): State<PgPool>, headers: HeaderMap) -> Result<Response, ApiError> {
+    authorize(&pool, &headers).await?;
+    let Some(job) = card_drafts::claim_for(&pool, LEASE_MINUTES).await? else {
+        return Ok(StatusCode::NO_CONTENT.into_response());
+    };
+    Ok(Json(json!({
+        "jobId": job.passage_hash,
+        "leaseId": job.lease_id,
+        "leaseMinutes": LEASE_MINUTES,
+        "instructions": CARD_INSTRUCTIONS,
+        "input": job,
+        "submit": {
+            "path": format!("/api/v1/agent/study/cards/{}", job.passage_hash),
+            "body": { "leaseId": job.lease_id, "model": "<model name>", "cards": "<the cards array from your JSON answer>" },
+        },
+    }))
+    .into_response())
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct CardResult {
+    lease_id: Uuid,
+    model: String,
+    cards: Vec<card_drafts::Draft>,
+}
+
+fn job_key(job: &str) -> Result<&str, ApiError> {
+    if job.len() == 32 && job.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        Ok(job)
+    } else {
+        Err(ApiError(StatusCode::NOT_FOUND, "Record not found."))
+    }
+}
+
+async fn submit_cards(
+    State(pool): State<PgPool>,
+    headers: HeaderMap,
+    Path(job): Path<String>,
+    Json(result): Json<CardResult>,
+) -> Result<Response, ApiError> {
+    authorize(&pool, &headers).await?;
+    let model = checked_model(&result.model)?;
+    let job = card_drafts::leased(&pool, job_key(&job)?, result.lease_id)
+        .await?
+        .ok_or_else(lease_lost)?;
+    if let Some(problem) = card_drafts::problem(&job, &result.cards) {
+        // The lease stays held so the agent can correct the cards and resubmit.
+        return Ok((StatusCode::UNPROCESSABLE_ENTITY, problem).into_response());
+    }
+    let saved = card_drafts::complete(&pool, &job, &model, result.cards)
+        .await?
+        .ok_or_else(lease_lost)?;
+    Ok(Json(json!({ "status": "saved", "cards": saved })).into_response())
+}
+
+async fn release_cards(
+    State(pool): State<PgPool>,
+    headers: HeaderMap,
+    Path(job): Path<String>,
+    Json(release): Json<Release>,
+) -> Result<StatusCode, ApiError> {
+    authorize(&pool, &headers).await?;
+    let job = card_drafts::leased(&pool, job_key(&job)?, release.lease_id)
+        .await?
+        .ok_or_else(lease_lost)?;
+    card_drafts::retry(&pool, &job).await?;
     Ok(StatusCode::NO_CONTENT)
 }

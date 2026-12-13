@@ -17,18 +17,43 @@ type Run = {
 }
 
 const stages = ['3-minute vigilance', 'Go/No-Go', 'Digit span']
+const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+
+/** ISO weekday (1 = Monday) of a local YYYY-MM-DD day. */
+function isoWeekday(day: string) {
+  return ((new Date(day + 'T12:00:00').getDay() + 6) % 7) + 1
+}
+
+function BatteryDays({ days, onChange, disabled }: { days: number[]; onChange: (days: number[]) => void; disabled: boolean }) {
+  return <fieldset className="battery-days" disabled={disabled}>
+    <legend>Battery days</legend>
+    {weekdays.map((label, index) => {
+      const day = index + 1
+      const on = days.includes(day)
+      return <button type="button" key={label} className={on ? '' : 'secondary'} aria-pressed={on}
+        disabled={on && days.length === 1}
+        onClick={() => onChange(on ? days.filter(item => item !== day) : [...days, day].sort())}>{label}</button>
+    })}
+  </fieldset>
+}
 
 export default function GuidedBattery({ active, deviceId }: { active: boolean; deviceId: () => string }) {
   const [run, setRun] = useState<Run | null>()
   const [running, setRunning] = useState(false)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
+  const [days, setDays] = useState<number[]>()
   const newId = useRef<string>(null)
   const open = Boolean(run && !run.completedAt && !run.endedAt)
   const testContext = useTestContext(active && !open)
 
   async function load() {
-    setRun(await request<Run | null>('/attention/guided/latest/' + deviceId()))
+    const [latest, schedule] = await Promise.all([
+      request<Run | null>('/attention/guided/latest/' + deviceId()),
+      request<number[]>('/battery/schedule'),
+    ])
+    setRun(latest)
+    setDays(schedule)
   }
 
   useEffect(() => {
@@ -60,6 +85,7 @@ export default function GuidedBattery({ active, deviceId }: { active: boolean; d
 
   const step = run && { id: run.id, context: run.context, onSaved: load, onRunning: setRunning }
   const today = run?.context.day === localDay()
+  const restDay = days !== undefined && !days.includes(isoWeekday(localDay()))
   return <section hidden={!active} aria-labelledby="daily-battery-title">
     <div className="attention-panel guided-overview">
       <h2 id="daily-battery-title">Daily battery</h2>
@@ -75,6 +101,8 @@ export default function GuidedBattery({ active, deviceId }: { active: boolean; d
       {run?.completedAt && <p role="status">Daily battery complete.</p>}
       {open && today && <p className="muted">Start the next test when you’re ready. Progress is saved between tests.</p>}
       {open && !today && <p>End this earlier battery to start today’s tests. Its saved results stay in your history.</p>}
+      {!open && run !== undefined && restDay && !(run?.completedAt && today) &&
+        <p className="muted">Rest day: no battery is planned today. You can still take one.</p>}
       {!open && run !== undefined && <>
         <AttentionContextFields form={testContext} id="guided-caffeine" />
         <div className="actions"><button disabled={pending || testContext.loading} onClick={start}>
@@ -85,6 +113,9 @@ export default function GuidedBattery({ active, deviceId }: { active: boolean; d
         if (!run) return
         setRun(await request<Run>('/attention/guided/' + run.id + '/end', 'POST'))
       })}>End this battery</button></div>}
+      {days && <BatteryDays days={days} disabled={pending} onChange={next => void runAction(async () => {
+        setDays(await request<number[]>('/battery/schedule', 'PUT', { weekdays: next }))
+      })} />}
       {run === undefined && <div className="actions"><button className="secondary" disabled={pending}
         onClick={() => void runAction(load)}>{pending ? 'Checking progress…' : 'Load daily battery'}</button></div>}
     </div>
