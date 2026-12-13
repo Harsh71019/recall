@@ -131,3 +131,27 @@ Run `cargo run --locked -p recall-worker -- --audit /path/to/held-out-grades.jso
 In **Practice → Homelab display integration**, create a HUD read token. `GET /api/v1/stats/hud` accepts it as a bearer credential and returns due reviews, reviewed cards with FSRS recall estimates below 80%, and guided battery progress for the current day. Set `RECALL_HUD_TIME_ZONE` to the owner’s IANA time zone if it differs from `Asia/Kolkata`.
 
 The [`deployment/hud`](deployment/hud) poller is intended for the Proxmox display host. It writes a versioned snapshot to `/run/homelab-display-control/recall.json` on each successful fetch. The included service expects the script at `/usr/local/lib/homelab-display/poll_recall.py`, `RECALL_HUD_URL` in `/etc/default/recall-hud` set to the private HTTPS feed URL, and the token in the root-readable `/etc/homelab-display/recall.token` credential file with mode `0600`. Install the units in `/etc/systemd/system` and enable `recall-hud.timer` after confirming the display service user can write the runtime directory. A display consumer should check `generatedAt` before presenting a retained snapshot as current.
+
+## Imports
+
+**Learn → Import** accepts an Anki `.apkg` export (legacy or current collection format). Cards keep their deck as their topic, and their review history is replayed through FSRS, so due dates continue from where Anki left off. Media is not imported and images become `[image]`. Importing the same deck again skips cards that are already in Recall. The same page imports past DSA solves, either from a `progress.json` keyed by LeetCode slug with a `lastReviewed` date or from a CSV with `problem`, `date` and optional `url` columns. Each solve becomes a problem session that counts as coverage only.
+
+To make image occlusion cards, choose **Image occlusion** under **Reviews → Add a card**. Pick a PNG, JPEG or WebP image, drag across each region to hide, and name each region. Every region becomes its own card. The offline deck stores the images, so these cards also review offline.
+
+## Restore verification
+
+`recall-worker` checks a restore of the latest backup once a month, and retries a day after a failed or interrupted check. It runs `RECALL_RESTORE_COMMAND` to restore into a scratch database at `RECALL_RESTORE_DATABASE_URL`. It then compares the copy with the live database:
+
+- every migration in the copy must be applied identically in live;
+- in each append-only table (cards, review events, images, attempts, study sessions and assessments), rows written more than `RECALL_RESTORE_MAX_LAG_HOURS` ago (default 26) must hash identically in both databases.
+
+After that it runs `RECALL_RESTORE_CLEANUP_COMMAND` and records the result in `restore_check`. When `RECALL_HA_WEBHOOK_URL` is set, failures are posted to that Home Assistant webhook as JSON with `title` and `message` fields.
+
+`deployment/backup/restore-scratch.sh` and `cleanup-scratch.sh` restore pgBackRest into a scratch cluster on port 55433 with WAL archiving off. Run them on a host that can read the repository. To run a check now:
+
+```sh
+RECALL_RESTORE_COMMAND=deployment/backup/restore-scratch.sh \
+RECALL_RESTORE_CLEANUP_COMMAND=deployment/backup/cleanup-scratch.sh \
+RECALL_RESTORE_DATABASE_URL=postgres://recall:...@127.0.0.1:55433/recall \
+cargo run -p recall-worker -- --verify-restore
+```

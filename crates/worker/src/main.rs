@@ -1,6 +1,7 @@
 use std::{env, time::Duration};
 
 mod audit;
+mod restore;
 
 use recall_store::fsrs_models;
 use recall_store::study_grading::{self, CriterionFeedback, GradingInput};
@@ -196,9 +197,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             return audit::run(&Ollama::from_env()?, std::path::Path::new(path)).await;
         }
     }
-    if !args.is_empty() && args != ["--once"] && args != ["--fit-fsrs"] {
-        return Err("Usage: recall-worker [--once | --fit-fsrs | --audit PATH]".into());
+    if !args.is_empty()
+        && args != ["--once"]
+        && args != ["--fit-fsrs"]
+        && args != ["--verify-restore"]
+    {
+        return Err(
+            "Usage: recall-worker [--once | --fit-fsrs | --verify-restore | --audit PATH]".into(),
+        );
     }
+    let restore = restore::Config::from_env()?;
     let once = args == ["--once"];
     let pool = PgPoolOptions::new()
         .max_connections(3)
@@ -207,6 +215,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     if args == ["--fit-fsrs"] {
         println!("{}", fit_once(&pool).await?);
         return Ok(());
+    }
+    if args == ["--verify-restore"] {
+        let config = restore.ok_or("Set RECALL_RESTORE_COMMAND to verify a restore")?;
+        let passed = restore::run(&pool, &config).await?;
+        println!("{}", if passed { "passed" } else { "failed" });
+        return if passed {
+            Ok(())
+        } else {
+            Err("restore check failed".into())
+        };
     }
     let ollama = env::var_os("RECALL_OLLAMA_MODEL")
         .map(|_| Ollama::from_env())
@@ -218,6 +236,17 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 Ok("not-due") => {}
                 Ok(outcome) => eprintln!("FSRS fit: {outcome}"),
                 Err(error) => eprintln!("{error}"),
+            }
+            if let Some(config) = &restore {
+                match restore::due(&pool).await {
+                    Ok(true) => {
+                        if let Err(error) = restore::run(&pool, config).await {
+                            eprintln!("Restore check: {error}");
+                        }
+                    }
+                    Ok(false) => {}
+                    Err(error) => eprintln!("Restore check schedule: {error}"),
+                }
             }
             next_fit = tokio::time::Instant::now() + Duration::from_secs(3600);
         }
