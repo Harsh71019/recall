@@ -72,3 +72,5 @@ Study question drafting and grading no longer depend on the Gaming PC. A token-s
 - releasing a regrade lease back to the queue.
 
 The Ollama worker still works.
+
+Production packaging: a multi-stage `Dockerfile` builds the API, worker and nginx web images (the web image includes the WASM scheduler), and `compose.prod.yaml` runs them with PostgreSQL 17. A local run on a fresh volume checked startup: all 23 migrations applied, health and auth responses, SPA deep links, cache headers for the service worker, assets and WASM, the passkey enrollment screen, and service-worker registration. It has not been deployed to the Proxmox host yet.

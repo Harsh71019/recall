@@ -165,3 +165,16 @@ RECALL_RESTORE_CLEANUP_COMMAND=deployment/backup/cleanup-scratch.sh \
 RECALL_RESTORE_DATABASE_URL=postgres://recall:...@127.0.0.1:55433/recall \
 cargo run -p recall-worker -- --verify-restore
 ```
+
+## Production deployment
+
+The repository builds three images from one `Dockerfile`: `api`, `worker`, and `web`. The `web` image is nginx; it serves the PWA and proxies `/api`. `compose.prod.yaml` runs them with PostgreSQL 17. Both the API and the worker apply migrations at startup.
+
+```sh
+cp .env.example .env   # set POSTGRES_PASSWORD, RECALL_PUBLIC_ORIGIN, RECALL_ENROLL_TOKEN
+docker compose -f compose.prod.yaml --env-file .env up -d --build
+```
+
+Point an NPMplus proxy host for the `RECALL_PUBLIC_ORIGIN` domain at `RECALL_HTTP_BIND:RECALL_HTTP_PORT` (default `127.0.0.1:8913`). Turn on SSL and allow 210 MB request bodies. Passkeys only work on that exact HTTPS origin. Open it, enter the enrollment token and create the owner passkey. Then clear `RECALL_ENROLL_TOKEN` and run `up -d` again. In Coolify, create a Docker Compose resource from this repository with `compose.prod.yaml` and the same variables.
+
+A cloud-scheduled study agent needs a public HTTPS route to the API, for example through a Tailscale Funnel. Keep that route limited to `/api/v1/agent/` if you can, so everything else stays Tailscale-only.

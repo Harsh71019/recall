@@ -100,6 +100,7 @@ impl Auth {
         }
         let enrollment_hash = env::var("RECALL_ENROLL_TOKEN")
             .ok()
+            .filter(|token| !token.is_empty())
             .map(|token| {
                 if token.len() < 32 {
                     return Err("RECALL_ENROLL_TOKEN must contain at least 32 characters");

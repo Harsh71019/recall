@@ -1,0 +1,55 @@
+# Production stack for Coolify or plain `docker compose`. Copy .env.example to .env first.
+#   docker compose -f compose.prod.yaml --env-file .env up -d --build
+# Put NPMplus (HTTPS) in front of the `web` port; passkeys need a secure origin.
+name: recall
+
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: recall
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: recall
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U recall -d recall"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: { context: ., target: api }
+    image: recall-api:latest
+    restart: unless-stopped
+    depends_on: { postgres: { condition: service_healthy } }
+    environment:
+      DATABASE_URL: postgres://recall:${POSTGRES_PASSWORD}@postgres:5432/recall
+      RECALL_PUBLIC_ORIGIN: ${RECALL_PUBLIC_ORIGIN:?set RECALL_PUBLIC_ORIGIN}
+      RECALL_HUD_TIME_ZONE: ${RECALL_HUD_TIME_ZONE:-Asia/Kolkata}
+      # Set only for the first passkey enrollment, then remove and redeploy.
+      RECALL_ENROLL_TOKEN: ${RECALL_ENROLL_TOKEN:-}
+
+  worker:
+    build: { context: ., target: worker }
+    image: recall-worker:latest
+    restart: unless-stopped
+    depends_on: { api: { condition: service_started } }
+    environment:
+      DATABASE_URL: postgres://recall:${POSTGRES_PASSWORD}@postgres:5432/recall
+      RECALL_HA_WEBHOOK_URL: ${RECALL_HA_WEBHOOK_URL:-}
+      RECALL_RESTORE_COMMAND: ${RECALL_RESTORE_COMMAND:-}
+      RECALL_RESTORE_CLEANUP_COMMAND: ${RECALL_RESTORE_CLEANUP_COMMAND:-}
+      RECALL_RESTORE_DATABASE_URL: ${RECALL_RESTORE_DATABASE_URL:-}
+
+  web:
+    build: { context: ., target: web }
+    image: recall-web:latest
+    restart: unless-stopped
+    depends_on: [api]
+    ports:
+      - "${RECALL_HTTP_BIND:-127.0.0.1}:${RECALL_HTTP_PORT:-8913}:80"
+
+volumes:
+  pgdata:

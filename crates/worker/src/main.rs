@@ -212,6 +212,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .max_connections(3)
         .connect(&env::var("DATABASE_URL")?)
         .await?;
+    // Starting alongside the API, the worker must not race its migrations.
+    sqlx::migrate!("../../migrations").run(&pool).await?;
     if args == ["--fit-fsrs"] {
         println!("{}", fit_once(&pool).await?);
         return Ok(());

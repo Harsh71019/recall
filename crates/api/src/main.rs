@@ -215,7 +215,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let port = std::env::var("RECALL_API_PORT")
         .unwrap_or_else(|_| "8080".to_owned())
         .parse::<u16>()?;
-    let listener = tokio::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, port)).await?;
+    // Loopback by default; containers set RECALL_API_BIND=0.0.0.0 behind the web proxy.
+    let bind = std::env::var("RECALL_API_BIND")
+        .unwrap_or_else(|_| "127.0.0.1".to_owned())
+        .parse::<std::net::IpAddr>()?;
+    let listener = tokio::net::TcpListener::bind((bind, port)).await?;
     tracing::info!(address = %listener.local_addr()?, "Recall API listening");
     axum::serve(listener, app).await?;
     Ok(())
