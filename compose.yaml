@@ -1,0 +1,14 @@
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: recall
+      POSTGRES_PASSWORD: recall_dev
+      POSTGRES_DB: recall
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - recall_dev_pg:/var/lib/postgresql/data
+
+volumes:
+  recall_dev_pg:

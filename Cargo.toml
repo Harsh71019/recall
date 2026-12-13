@@ -1,0 +1,17 @@
+[workspace]
+members = ["crates/api", "crates/store", "crates/scheduler", "crates/metrics", "crates/wasm", "crates/stats", "crates/worker"]
+resolver = "3"
+exclude = ["vendor/fsrs"]
+
+[workspace.package]
+edition = "2024"
+
+[workspace.dependencies]
+chrono = { version = "0.4", features = ["serde"] }
+serde_json = "1"
+serde = { version = "1", features = ["derive"] }
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "postgres", "migrate", "macros", "uuid", "json", "chrono"] }
+uuid = { version = "1", features = ["serde", "v4"] }
+
+[patch.crates-io]
+fsrs = { path = "vendor/fsrs" }

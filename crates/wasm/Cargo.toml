@@ -1,0 +1,10 @@
+[package]
+name = "recall-wasm"
+version = "0.1.0"
+edition.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+recall-scheduler = { path = "../scheduler" }

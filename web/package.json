@@ -1,0 +1,28 @@
+{
+  "name": "recall",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "predev": "npm run build:scheduler",
+    "dev": "vite",
+    "preview": "vite preview",
+    "build:scheduler": "node scripts/build-scheduler.mjs",
+    "prebuild": "npm run build:scheduler",
+    "test:scheduler": "npm run build:scheduler && node scripts/check-scheduler-parity.mjs",
+    "build": "tsc --noEmit && vite build"
+  },
+  "dependencies": {
+    "@hugeicons/core-free-icons": "^4.5.0",
+    "@hugeicons/react": "^1.1.11",
+    "echarts": "^6.1.0",
+    "motion": "^15.0.2",
+    "react": "^19",
+    "react-dom": "^19"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "typescript": "^5.9",
+    "vite": "^7"
+  }
+}

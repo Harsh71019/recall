@@ -1,0 +1,10 @@
+{
+  "id": "/",
+  "name": "Recall",
+  "short_name": "Recall",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#06070b",
+  "theme_color": "#06070b",
+  "icons": [{"src":"/recall.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]
+}

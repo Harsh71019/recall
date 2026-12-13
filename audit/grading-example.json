@@ -1,0 +1,172 @@
+{
+  "version": "grading-example-v1",
+  "labelledBy": "Agent-authored examples for exercising the audit tool",
+  "cases": [
+    {
+      "id": "dsa-window-paraphrase",
+      "domain": "dsa",
+      "kind": "recall",
+      "input": {
+        "prompt": "Why can't the left boundary of a unique-character sliding window move backward?",
+        "sourceAnchor": "The active interval begins at left; a repeat before left is outside the active interval.",
+        "passage": "The active interval begins at left; a repeat before left is outside the active interval. On seeing a character at index i, update left to the maximum of left and one plus that character's previous index.",
+        "provenance": "sourceExcerpt",
+        "answerKey": "A last occurrence before left is outside the window. Lowering left can reintroduce an already excluded duplicate.",
+        "criteria": [
+          "Explains that an occurrence before left is outside the window",
+          "Keeps left monotonic via max or an equivalent guard"
+        ],
+        "answer": "A previous position below the start is already discarded. Only advance the start when that earlier index is still within the interval."
+      },
+      "expected": [
+        "met",
+        "met"
+      ]
+    },
+    {
+      "id": "dsa-window-misconception",
+      "domain": "dsa",
+      "kind": "recall",
+      "input": {
+        "prompt": "Why can't the left boundary of a unique-character sliding window move backward?",
+        "sourceAnchor": "The active interval begins at left; a repeat before left is outside the active interval.",
+        "passage": "The active interval begins at left; a repeat before left is outside the active interval. On seeing a character at index i, update left to the maximum of left and one plus that character's previous index.",
+        "provenance": "sourceExcerpt",
+        "answerKey": "A last occurrence before left is outside the window. Lowering left can reintroduce an already excluded duplicate.",
+        "criteria": [
+          "Explains that an occurrence before left is outside the window",
+          "Keeps left monotonic via max or an equivalent guard"
+        ],
+        "answer": "Every past occurrence lies inside the current interval. Always reset left to the previous index plus one even if that decreases left."
+      },
+      "expected": [
+        "contradicted",
+        "contradicted"
+      ]
+    },
+    {
+      "id": "dsa-dedup-partial",
+      "domain": "dsa",
+      "kind": "application",
+      "input": {
+        "prompt": "You receive sorted numbers with adjacent duplicates. Describe a constant auxiliary space pass to compact distinct numbers in place.",
+        "sourceAnchor": "The write index is the count of distinct values emitted.",
+        "passage": "In a sorted array all occurrences of a value are consecutive. The write index is the count of distinct values emitted. Move the index only when emitting a new value.",
+        "provenance": "sourceExcerpt",
+        "answerKey": "Read once in order. Write only the first value of each run to the current write index, advancing it after each write.",
+        "criteria": [
+          "Emits one value per sorted run",
+          "Tracks a write index using constant auxiliary space"
+        ],
+        "answer": "For each run, keep only the first value."
+      },
+      "expected": [
+        "met",
+        "missing"
+      ]
+    },
+    {
+      "id": "dsa-dedup-extra-space",
+      "domain": "dsa",
+      "kind": "application",
+      "input": {
+        "prompt": "You receive sorted numbers with adjacent duplicates. Describe a constant auxiliary space pass to compact distinct numbers in place.",
+        "sourceAnchor": "The write index is the count of distinct values emitted.",
+        "passage": "In a sorted array all occurrences of a value are consecutive. The write index is the count of distinct values emitted. Move the index only when emitting a new value.",
+        "provenance": "sourceExcerpt",
+        "answerKey": "Read once in order. Write only the first value of each run to the current write index, advancing it after each write.",
+        "criteria": [
+          "Emits one value per sorted run",
+          "Tracks a write index using constant auxiliary space"
+        ],
+        "answer": "Use a second array and append the first value of each sorted run. Replace the input with the second array at the end."
+      },
+      "expected": [
+        "met",
+        "contradicted"
+      ]
+    },
+    {
+      "id": "ddia-lag-paraphrase",
+      "domain": "ddia",
+      "kind": "recall",
+      "input": {
+        "prompt": "A profile update commits on a single leader. Why might a read from a follower show the old value, and how could the next read see the write?",
+        "sourceAnchor": "A follower may serve stale data while it has yet to apply a committed write.",
+        "passage": "A follower may serve stale data while it has yet to apply a committed write. A subsequent read of the changed key on the same current leader sees its committed write in this single-leader example.",
+        "provenance": "sourceExcerpt",
+        "answerKey": "A follower may lag. Route the next read of that key to the same current leader.",
+        "criteria": [
+          "Explains follower lag after commit",
+          "Chooses a read path that ensures visibility under the assumptions"
+        ],
+        "answer": "The replica is behind and hasn't replayed the update. Send the next read to the writer node."
+      },
+      "expected": [
+        "met",
+        "met"
+      ]
+    },
+    {
+      "id": "ddia-lag-partial",
+      "domain": "ddia",
+      "kind": "recall",
+      "input": {
+        "prompt": "A profile update commits on a single leader. Why might a read from a follower show the old value, and how could the next read see the write?",
+        "sourceAnchor": "A follower may serve stale data while it has yet to apply a committed write.",
+        "passage": "A follower may serve stale data while it has yet to apply a committed write. A subsequent read of the changed key on the same current leader sees its committed write in this single-leader example.",
+        "provenance": "sourceExcerpt",
+        "answerKey": "A follower may lag. Route the next read of that key to the same current leader.",
+        "criteria": [
+          "Explains follower lag after commit",
+          "Chooses a read path that ensures visibility under the assumptions"
+        ],
+        "answer": "A replica can be behind the writer."
+      },
+      "expected": [
+        "met",
+        "missing"
+      ]
+    },
+    {
+      "id": "ddia-payment-atomicity",
+      "domain": "ddia",
+      "kind": "application",
+      "input": {
+        "prompt": "A client times out after a payment request. Why is retrying with the same operation identifier useful, and what must the server record together?",
+        "sourceAnchor": "A transaction that stores the operation identifier and the payment effect atomically prevents applying the same identifier twice.",
+        "passage": "A timeout does not reveal whether a request committed. A transaction that stores the operation identifier and the payment effect atomically prevents applying the same identifier twice.",
+        "provenance": "sourceExcerpt",
+        "answerKey": "The first attempt may have committed. The server must commit the identifier and effect atomically.",
+        "criteria": [
+          "Explains uncertainty after timeout",
+          "Stores the operation identifier and effect atomically"
+        ],
+        "answer": "The timeout leaves the commit outcome open. Write the payment and request identifier in one database transaction."
+      },
+      "expected": [
+        "met",
+        "met"
+      ]
+    },
+    {
+      "id": "ddia-insufficient-source",
+      "domain": "ddia",
+      "kind": "application",
+      "input": {
+        "prompt": "Does this specific deployment atomically record the identifier and effect?",
+        "sourceAnchor": "The service accepts payment requests.",
+        "passage": "The service accepts payment requests.",
+        "provenance": "sourceExcerpt",
+        "answerKey": "The excerpt gives no information about transaction boundaries.",
+        "criteria": [
+          "Determines whether atomic recording is established by the source"
+        ],
+        "answer": "The identifier and effect must be atomic here."
+      },
+      "expected": [
+        "uncertain"
+      ]
+    }
+  ]
+}

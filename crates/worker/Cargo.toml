@@ -1,0 +1,12 @@
+[package]
+name = "recall-worker"
+version = "0.1.0"
+edition.workspace = true
+
+[dependencies]
+recall-store = { path = "../store" }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+serde.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "time"] }

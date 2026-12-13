@@ -1,0 +1,17 @@
+[Unit]
+Description=Refresh Recall statistics for the portable display
+After=network-online.target homelab-display-control.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=homelab-display-control
+Group=homelab-display-control
+EnvironmentFile=/etc/default/recall-hud
+LoadCredential=recall.token:/etc/homelab-display/recall.token
+ExecStart=/usr/bin/python3 /usr/local/lib/homelab-display/poll_recall.py
+TimeoutStartSec=15s
+NoNewPrivileges=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/run/homelab-display-control
