@@ -1,3 +1,4 @@
+mod agent;
 mod analysis;
 mod hud;
 mod integrations;
@@ -189,6 +190,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             "/api/v1/integrations/hud/tokens/{id}",
             recall_store::integrations::Scope::Hud,
         ))
+        .merge(integrations::routes(
+            "/api/v1/integrations/study-agent/tokens",
+            "/api/v1/integrations/study-agent/tokens/{id}",
+            recall_store::integrations::Scope::StudyAgent,
+        ))
         .merge(analysis::routes(study_zone))
         .merge(weekly::routes(study_zone))
         .merge(imports::routes(study_zone))
@@ -204,7 +210,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .merge(auth.browser_routes())
         .merge(private)
         .merge(health::ingest_routes().with_state(pool.clone()))
-        .merge(hud::integration_routes(zone).with_state(pool));
+        .merge(hud::integration_routes(zone).with_state(pool.clone()))
+        .merge(agent::routes().with_state(pool));
     let port = std::env::var("RECALL_API_PORT")
         .unwrap_or_else(|_| "8080".to_owned())
         .parse::<u16>()?;

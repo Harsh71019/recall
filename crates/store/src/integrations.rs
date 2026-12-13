@@ -9,6 +9,7 @@ use crate::StoreError;
 pub enum Scope {
     AppleHealth,
     Hud,
+    StudyAgent,
 }
 
 impl Scope {
@@ -16,6 +17,7 @@ impl Scope {
         match self {
             Self::AppleHealth => "apple-health:write",
             Self::Hud => "hud:read",
+            Self::StudyAgent => "study:agent",
         }
     }
 }

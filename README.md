@@ -118,9 +118,19 @@ In **Practice**, add a scoring rubric to the current skill goal before starting 
 
 In **Study log**, attach a source excerpt, checked problem statement, or learner notes. Later sessions with the same source, activity and section can reuse that material. Saving or attaching material queues preparation in PostgreSQL. An existing bookmark can receive its material later.
 
-Start the API first so it applies the database migrations. Run the worker with the same `DATABASE_URL`, set `RECALL_OLLAMA_MODEL` to a model installed on the Gaming PC, and run `cargo run --locked -p recall-worker`. `RECALL_OLLAMA_URL` defaults to `http://192.168.0.34:11434`. The worker retries queued work when the host is unavailable. Pass `-- --once` to process at most one job. [Ollama chat API](https://docs.ollama.com/api/chat)
+Drafting and grading run outside the API, in one of two ways.
 
-Recall looks for checked questions before generating drafts. The worker verifies quoted anchors against the saved material and filters duplicate prompts. In the session, use **Preview drafts and answer keys** to check the source support and rubrics before approval. Previewing counts as prior exposure for that application question. Practice saves the first recall answer before opening the application prompt and asks about prior exposure before reveal. The answer key becomes visible when the corresponding answer is committed.
+**Scheduled agent (recommended).** Create a token under **Study log → Study question agent**. Then schedule a Claude task with the prompt in [deployment/study-agent/PROMPT.md](deployment/study-agent/PROMPT.md). The agent works through the `/api/v1/agent/study/*` endpoints:
+
+- it claims a job with a 15-minute lease;
+- it receives the same instructions and input the Ollama worker used;
+- it posts its JSON answer back.
+
+Recall applies the same checks to the answer. Anchors and quotes must be verbatim. An answer that fails is refused with the reason, and the lease is kept so the agent can correct it. The token can only read the queued passages and answers and submit results. The API listens on localhost, so a cloud-hosted task needs a public HTTPS route through your reverse proxy or a Tailscale funnel.
+
+**Ollama worker.** Start the API first so it applies the database migrations. Set `RECALL_OLLAMA_MODEL` and `RECALL_OLLAMA_URL`, then run `cargo run --locked -p recall-worker` with the same `DATABASE_URL`. The worker retries queued work when the host is unavailable. Pass `-- --once` to process at most one job. [Ollama chat API](https://docs.ollama.com/api/chat)
+
+Recall looks for checked questions before generating drafts. Recall verifies quoted anchors against the saved material and filters duplicate prompts. In the session, use **Preview drafts and answer keys** to check the source support and rubrics before approval. Previewing counts as prior exposure for that application question. Practice saves the first recall answer before opening the application prompt and asks about prior exposure before reveal. The answer key becomes visible when the corresponding answer is committed.
 
 Saving an explanation also queues rubric feedback. The worker uses the frozen rubric, passage and first answer, and verifies quoted evidence against the saved answer. **Review rubric yourself** is available even while a grade is queued. Disputing an assessment puts it back in the awaiting-review count. Regrading adds a revision and keeps the original answer and feedback. Model feedback remains provisional. An attempt leaves the awaiting-review count after an undisputed owner review resolves every criterion. Recall calculates FSRS and retention from review events.
 

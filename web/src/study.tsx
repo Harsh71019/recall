@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import SpotlightCard from './components/react-bits/SpotlightCard'
+import IntegrationTokens from './integration-tokens'
 import { apiFetch, request } from './journal'
 import StudyQuestions, { SourceMaterial } from './study-questions'
 
@@ -99,5 +100,8 @@ export default function Study({ active }: { active: boolean }) {
         </details>)}
       </SpotlightCard>
     </fieldset>
+    <SpotlightCard className="review-card retention-card" spotlightColor="var(--accent)">
+      <IntegrationTokens active={active} scope="study-agent" />
+    </SpotlightCard>
   </section>
 }
