@@ -229,13 +229,13 @@ export default function Experiments({ active }: { active: boolean }) {
     <div className="page-heading"><h1 id="experiments-title">Experiments</h1></div>
     {error && <div className="recovery"><p role="alert">{error}</p></div>}
     <fieldset className="practice-grid" disabled={pending}>
-      <SpotlightCard className="review-card" spotlightColor="#4f8dff">
+      <SpotlightCard className="review-card" spotlightColor="var(--accent)">
         {detail ? <>
           <h2>{detail.experiment.title}</h2>
           <p className="muted">{detail.completedSessions} of {detail.totalSessions} sessions recorded</p>
           <p>{metric.kind === 'numeric' ? `Primary measure: ${metric.label} (${metric.unit}). ` : ''}Rule: {detail.experiment.completionRule}</p>
           {detail.experiment.protocol && <p className="muted">
-            Starts {detail.experiment.protocol.startDay} · {detail.experiment.pairCount} pairs of {detail.experiment.protocol.phaseDays}-day phases · {detail.experiment.protocol.washoutDays} washout days per phase
+            Starts {detail.experiment.protocol.startDay} · {detail.experiment.pairCount} pairs of {detail.experiment.protocol.phaseDays}-day phases · {detail.experiment.protocol.washoutDays} washout {detail.experiment.protocol.washoutDays === 1 ? 'day' : 'days'} per phase
           </p>}
           {renderSession()}
           {renderSummary()}
@@ -277,7 +277,7 @@ export default function Experiments({ active }: { active: boolean }) {
           <div className="actions"><button>Register design</button></div>
         </form>}
       </SpotlightCard>
-      <SpotlightCard className="review-card" spotlightColor="#4f8dff">
+      <SpotlightCard className="review-card" spotlightColor="var(--accent)">
         <h2>Saved experiments</h2>
         <div className="experiment-list">
           {items.map(item => <button className="secondary" key={item.id}

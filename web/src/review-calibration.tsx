@@ -37,7 +37,7 @@ export default function ReviewCalibration({ value }: { value: Calibration }) {
   const latest = value.latest
   const report = latest?.report
 
-  return <SpotlightCard className="review-card retention-card" spotlightColor="#4f8dff">
+  return <SpotlightCard className="review-card retention-card" spotlightColor="var(--accent)">
     <h2>FSRS calibration</h2>
     <p className="muted">{value.eligibleReviews} eligible due reviews · {value.activeModelId.startsWith('fsrs-6-personal-')
       ? 'Personal weights active' : 'Default weights active'}</p>

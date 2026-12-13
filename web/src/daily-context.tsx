@@ -103,7 +103,7 @@ export default function DailyContext({ active }: { active: boolean }) {
     {error && <div className="recovery"><p role="alert">{error}</p></div>}
     {message && <p className="muted" role="status">{message}</p>}
     <fieldset className="practice-grid" disabled={pending}>
-      <SpotlightCard className="review-card" spotlightColor="#4f8dff">
+      <SpotlightCard className="review-card" spotlightColor="var(--accent)">
         <h2>Your log</h2>
         <p className="muted">Manual entries override imported estimates. Leave a field blank to use an available import.</p>
         {selected && <form key={selected.day + ':' + selected.revision} onSubmit={save}>
@@ -136,7 +136,7 @@ export default function DailyContext({ active }: { active: boolean }) {
           <div className="actions"><button>Save context</button></div>
         </form>}
       </SpotlightCard>
-      <SpotlightCard className="review-card" spotlightColor="#4f8dff">
+      <SpotlightCard className="review-card" spotlightColor="var(--accent)">
         <h2>Imported estimates</h2>
         {selected && !selected.imported.length && !selected.workouts.length && <p className="muted">No imports for this day.</p>}
         {selected?.timedMeditationMinutes != null && <p className="muted">

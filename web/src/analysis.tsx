@@ -53,7 +53,7 @@ export default function AnalysisDashboard() {
     {error && <div className="recovery"><p role="alert">{error}</p>
       <button className="secondary" onClick={() => {setError('');setRefresh(value => value+1)}}>Retry</button>
     </div>}
-    <SpotlightCard className="review-card" spotlightColor="#4f8dff">
+    <SpotlightCard className="review-card" spotlightColor="var(--accent)">
       {!cohorts && !error && <p role="status">Loading assessments…</p>}
       {cohorts?.length === 0 && <>
         <h2>Collecting data</h2>

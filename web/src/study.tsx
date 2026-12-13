@@ -60,7 +60,7 @@ export default function Study({ active }: { active: boolean }) {
     <div className="page-heading"><h1 id="study-title">Study log</h1></div>
     {error && <div className="recovery"><p role="alert">{error}</p></div>}
     <fieldset className="practice-grid" disabled={pending}>
-      <SpotlightCard className="review-card" spotlightColor="#4f8dff">
+      <SpotlightCard className="review-card" spotlightColor="var(--accent)">
         <form onSubmit={save}>
           <h2>Log a study session</h2>
           <label htmlFor="study-source">Source</label>
@@ -81,7 +81,7 @@ export default function Study({ active }: { active: boolean }) {
           <div className="actions"><button>Save study session</button></div>
         </form>
       </SpotlightCard>
-      <SpotlightCard className="review-card" spotlightColor="#4f8dff">
+      <SpotlightCard className="review-card" spotlightColor="var(--accent)">
         <h2>Recent sessions</h2>
         {gradeSummary && (gradeSummary.awaitingReview > 0 || gradeSummary.ownerReviewed > 0) &&
           <p className="muted">{gradeSummary.awaitingReview} awaiting review · {gradeSummary.ownerReviewed} owner reviewed</p>}

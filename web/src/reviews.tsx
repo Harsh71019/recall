@@ -133,7 +133,7 @@ export default function Reviews({ active, offline, source }: { active: boolean; 
     </div>)}
     {message && <p className="muted review-message" role="status">{message}</p>}
     <fieldset className="practice-grid" disabled={pending}>
-      <SpotlightCard className="review-card" spotlightColor="#4f8dff">
+      <SpotlightCard className="review-card" spotlightColor="var(--accent)">
         <h2>Due review</h2>
         {card ? <>
           <p className="eyebrow">{card.topic}</p>
@@ -150,7 +150,7 @@ export default function Reviews({ active, offline, source }: { active: boolean; 
         </> : <p className="muted">{!vault ? 'Loading the review queue…' : vault.snapshot
           ? 'No cards due.' : 'Open Reviews while online to save your deck on this device.'}</p>}
       </SpotlightCard>
-      <SpotlightCard className="review-card" spotlightColor="#4f8dff">
+      <SpotlightCard className="review-card" spotlightColor="var(--accent)">
         <form key={source?.id} onSubmit={add}>
           <h2>Add a card</h2>
           {source && <p className="muted">Linked to a sample for {source.goal}.</p>}
@@ -166,7 +166,7 @@ export default function Reviews({ active, offline, source }: { active: boolean; 
         </form>
       </SpotlightCard>
     </fieldset>
-    <SpotlightCard className="review-card retention-card" spotlightColor="#4f8dff">
+    <SpotlightCard className="review-card retention-card" spotlightColor="var(--accent)">
       <details>
         <summary>Import Markdown cards</summary>
         <form className="sample-body" onSubmit={importCards}>
@@ -184,7 +184,7 @@ export default function Reviews({ active, offline, source }: { active: boolean; 
       setMessage('Topic review settings saved.')
       await load()
     })} />
-    {retention.length > 0 && <SpotlightCard className="review-card retention-card" spotlightColor="#4f8dff">
+    {retention.length > 0 && <SpotlightCard className="review-card retention-card" spotlightColor="var(--accent)">
       <h2>Delayed recall by topic</h2>
       <p className="muted">Counts use due reviews after at least one day. Repeated reviews of a card can make intervals look more precise than they are.</p>
       <ul>

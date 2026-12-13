@@ -76,7 +76,7 @@ export default function Evidence({ active }: { active: boolean }) {
   return <section id="evidence" hidden={!active} aria-labelledby="evidence-title">
     <div className="page-heading"><h1 id="evidence-title">Evidence</h1></div>
     <div className="evidence-grid">
-      {evidence.map(item => <SpotlightCard className="review-card" key={item.title} spotlightColor="#4f8dff">
+      {evidence.map(item => <SpotlightCard className="review-card" key={item.title} spotlightColor="var(--accent)">
         <h2>{item.title}</h2>
         <p className="eyebrow">{item.strength}</p>
         <p>{item.definition}</p>

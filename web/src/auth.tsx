@@ -203,7 +203,7 @@ export default function AuthGate({ children }: { children: (access: BrowserAcces
 
   return <main className="workspace auth-workspace">
     <div className="page-heading"><h1>Recall</h1></div>
-    <SpotlightCard className="review-card auth-card" spotlightColor="#4f8dff">
+    <SpotlightCard className="review-card auth-card" spotlightColor="var(--accent)">
       {!status && !error && <p role="status">Checking your session…</p>}
       {error && <p className="auth-error" role="alert">{error}</p>}
       {!status && error && <div className="actions"><button onClick={() => void run(refresh)}>Retry</button></div>}

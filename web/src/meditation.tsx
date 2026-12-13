@@ -55,7 +55,7 @@ export default function Meditation({ active }: { active: boolean }) {
       <button className="secondary" disabled={pending} onClick={() => void update('/meditation')}>Refresh timer</button>
     </div>}
     <div className="practice-grid">
-      <SpotlightCard className="review-card" spotlightColor="#4f8dff">
+      <SpotlightCard className="review-card" spotlightColor="var(--accent)">
         <h2>Breath practice</h2>
         <p className="muted">Follow one natural breath. When attention wanders, gently return to the next one.</p>
         {session ? <div className="actions"><button disabled={pending}
@@ -72,7 +72,7 @@ export default function Meditation({ active }: { active: boolean }) {
           <div className="actions"><button disabled={pending || !state}>Start meditation</button></div>
         </form>}
       </SpotlightCard>
-      <SpotlightCard className="timer-card" spotlightColor="#669dff">
+      <SpotlightCard className="timer-card" spotlightColor="var(--accent)">
         <h2>Session timer</h2>
         <div className="timer" role="timer" aria-label="Meditation time remaining">{clock(left)}</div>
         <p className="muted">{session ? left ? 'In progress' : 'Ready to log' : 'Planned duration'}</p>

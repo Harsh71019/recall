@@ -34,7 +34,7 @@ export default function ReviewTopics({ topics, online, pending, onSave }: {
     })
   }
 
-  return <SpotlightCard className="review-card retention-card" spotlightColor="#4f8dff">
+  return <SpotlightCard className="review-card retention-card" spotlightColor="var(--accent)">
     <details>
       <summary>Topic review settings</summary>
       <div className="sample-body">

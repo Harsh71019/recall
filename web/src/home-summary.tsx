@@ -33,7 +33,7 @@ export default function HomeSummary({ active, latest }: { active: boolean; lates
     return () => { current = false }
   }, [active, refresh])
 
-  return <SpotlightCard className="review-card home-summary" spotlightColor="#4f8dff" hidden={!active}>
+  return <SpotlightCard className="review-card home-summary" spotlightColor="var(--accent)" hidden={!active}>
     <div className="home-summary-heading">
       <h2>Today</h2>
       <button className="secondary compact" onClick={() => setRefresh(value => value + 1)}>Refresh overview</button>

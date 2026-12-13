@@ -1,5 +1,8 @@
 import { lazy, Suspense, useEffect, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
+import '@fontsource-variable/bricolage-grotesque'
+import '@fontsource/geist-mono/400.css'
+import '@fontsource/geist-mono/600.css'
 import './style.css'
 
 import { useReducedMotion } from 'motion/react'
@@ -14,8 +17,9 @@ import Study from './study'
 import Attention from './attention'
 import Reviews from './reviews'
 import CountUp from './components/react-bits/CountUp'
-import PillNav from './components/react-bits/PillNav'
+import BlurText from './components/react-bits/BlurText'
 import ShinyText from './components/react-bits/ShinyText'
+import Shell, { pages } from './shell'
 import SpotlightCard from './components/react-bits/SpotlightCard'
 import Stepper, { Step } from './components/react-bits/Stepper'
 import { requestJournal, type Journal } from './journal'
@@ -26,18 +30,10 @@ function clock(seconds: number) {
   return [Math.floor(seconds / 60), seconds % 60].map(value => String(value).padStart(2, '0')).join(':')
 }
 
-const pages = [
-  { label: 'Practice', href: '#practice' },
-  { label: 'Reviews', href: '#reviews' },
-  { label: 'Attention', href: '#attention' },
-  { label: 'Daily context', href: '#context' },
-  { label: 'Meditation', href: '#meditation' },
-  { label: 'Trends', href: '#analysis' },
-  { label: 'Study log', href: '#study' },
-  { label: 'Experiments', href: '#experiments' },
-  { label: 'Evidence', href: '#evidence' },
-  { label: 'Work samples', href: '#work-samples' },
-]
+function greeting() {
+  const hour = new Date().getHours()
+  return hour < 5 ? 'Up late' : hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'
+}
 
 function currentPage() {
   return pages.some(page => page.href === window.location.hash) ? window.location.hash : '#practice'
@@ -123,17 +119,7 @@ function App({ offline, account, reconnect }: { offline: boolean; account?: Reac
   const elapsedRatio = block ? (running ? Math.max(0, 1 - remaining / totalSeconds) : 1) : 0
 
   return (
-    <main className="workspace">
-      <header className="masthead">
-        <a className="wordmark" href="#practice">
-          <ShinyText text="Recall" trigger="view" color="#f2f3f7" shineColor="#a6c6ff" speed={1.2} />
-        </a>
-        <div className="workspace-nav"><PillNav items={offline ? pages.filter(item => item.href === '#reviews') : pages} activeHref={page} collapse="auto" intro={false}
-          hoverEffect="glide" highlightColor="#a6c6ff" highlightTextColor="#10182a"
-          barColor="#10121a" ariaLabel="Recall sections" /></div>
-      </header>
-
-      {account}
+    <Shell page={page} offline={offline} account={account}>
       {offline && <div className="account-banner actions">
         <p className="muted">Offline access is available for cached reviews.</p>
         <button className="secondary" onClick={reconnect}>Reconnect</button>
@@ -149,10 +135,14 @@ function App({ offline, account, reconnect }: { offline: boolean; account?: Reac
       <Reviews active={page === '#reviews'} offline={offline} source={cardSource} />
       {journal && <>
         <section id="practice" hidden={page !== '#practice'} aria-labelledby="practice-title">
-          <div className="page-heading"><h1 id="practice-title">Practice</h1></div>
+          <div className="hero">
+            <h1 id="practice-title"><BlurText text={greeting()} /></h1>
+            <ShinyText className="hero__status" text={block && running ? 'Focus block in progress' : journal.goal ? 'Working toward: ' + journal.goal : 'Set a skill goal to begin'}
+              trigger="view" color="#c9cedb" shineColor="#ffffff" speed={3} />
+          </div>
           <HomeSummary active={page === '#practice'} latest={journal.samples.find(sample => sample.assistance === 'Unaided')} />
           <fieldset disabled={pending} className="practice-grid">
-            <SpotlightCard className="workbench" spotlightColor="#4f8dff" intensity={0.08} borderGlow={0.45}>
+            <SpotlightCard className="workbench" spotlightColor="var(--accent)" intensity={0.08} borderGlow={0.45}>
               <Stepper step={step} disableStepIndicators showFooter={false} width="100%"
                 accentColor="#a6c6ff" transition={reducedMotion ? 'none' : 'fade'}>
                 <Step title="Skill goal">
@@ -213,7 +203,7 @@ function App({ offline, account, reconnect }: { offline: boolean; account?: Reac
               </Stepper>
             </SpotlightCard>
 
-            <SpotlightCard className="timer-card" spotlightColor="#669dff" ambient={!running && !reducedMotion}
+            <SpotlightCard className="timer-card" spotlightColor="var(--accent)" ambient={!running && !reducedMotion}
               intensity={0.16} borderGlow={0.6}>
               <h2>Focus timer</h2>
               <div className="timer-dial" style={{ '--elapsed': elapsedRatio + 'turn' } as CSSProperties}>
@@ -246,12 +236,12 @@ function App({ offline, account, reconnect }: { offline: boolean; account?: Reac
             </span>
           </div>
           <WeeklySamples samples={journal.samples} />
-          {journal.samples.length === 0 ? <SpotlightCard className="history-card" spotlightColor="#669dff">
+          {journal.samples.length === 0 ? <SpotlightCard className="history-card" spotlightColor="var(--accent)">
             <p className="muted">Save a work sample to start comparing your practice sessions.</p>
             <a className="action-link" href="#practice">Go to practice <span aria-hidden="true">→</span></a>
           </SpotlightCard> : <div className="history-list">
             {journal.samples.map(sample => (
-              <SpotlightCard className="history-card" key={sample.id} spotlightColor="#669dff">
+              <SpotlightCard className="history-card" key={sample.id} spotlightColor="var(--accent)">
                 <details>
                   <summary>
                     <span className="sample-title">{sample.task}</span>
@@ -274,7 +264,7 @@ function App({ offline, account, reconnect }: { offline: boolean; account?: Reac
           </div>}
         </section>
       </>}
-    </main>
+    </Shell>
   )
 }
 
