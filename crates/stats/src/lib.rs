@@ -8,6 +8,21 @@ use std::collections::BTreeMap;
 
 pub use trends::Trend;
 
+/// 95% Wilson score interval for a proportion, reported only once `total`
+/// reaches 30 observations (PLAN §5.1).
+pub fn wilson_95(successes: u64, total: u64) -> Option<[f64; 2]> {
+    if total < 30 || successes > total {
+        return None;
+    }
+    let n = total as f64;
+    let p = successes as f64 / n;
+    let z = 1.959963984540054_f64;
+    let denominator = 1.0 + z * z / n;
+    let midpoint = (p + z * z / (2.0 * n)) / denominator;
+    let radius = z * ((p * (1.0 - p) + z * z / (4.0 * n)) / n).sqrt() / denominator;
+    Some([(midpoint - radius).max(0.0), (midpoint + radius).min(1.0)])
+}
+
 const FIT_MINIMUM: usize = 8;
 const PLATEAU_WINDOW: usize = 10;
 const BASELINE_MINIMUM: usize = 14;

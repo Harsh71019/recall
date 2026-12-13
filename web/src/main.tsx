@@ -13,6 +13,7 @@ import { RubricEditor, SampleRubric, WeeklySamples } from './practice-rubric'
 import DailyContext from './daily-context'
 import Evidence from './evidence'
 import Experiments from './experiments'
+import WeeklyReport from './weekly-report'
 import Study from './study'
 import Attention from './attention'
 import Reviews from './reviews'
@@ -223,6 +224,7 @@ function App({ offline, account, reconnect }: { offline: boolean; account?: Reac
         {page === '#analysis' && <Suspense fallback={<p>Loading analysis…</p>}><AnalysisDashboard /></Suspense>}
         <Study active={page === '#study'} />
         <Experiments active={page === '#experiments'} />
+        <WeeklyReport active={page === '#weekly'} />
         <Evidence active={page === '#evidence'} />
 
         <section id="work-samples" hidden={page !== '#work-samples'} aria-labelledby="history-title">

@@ -18,6 +18,7 @@ pub mod reviews;
 pub mod study;
 pub mod study_grading;
 pub mod study_questions;
+pub mod weekly;
 
 use serde::{Deserialize, Serialize};
 use sqlx::{PgPool, Postgres, Transaction};
