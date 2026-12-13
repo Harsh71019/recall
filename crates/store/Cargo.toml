@@ -12,3 +12,4 @@ recall-metrics = { path = "../metrics" }
 chrono.workspace = true
 serde_json.workspace = true
 recall-stats = { path = "../stats" }
+recall-import = { path = "../import" }

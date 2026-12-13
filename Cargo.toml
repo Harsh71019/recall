@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/api", "crates/store", "crates/scheduler", "crates/metrics", "crates/wasm", "crates/stats", "crates/worker"]
+members = ["crates/api", "crates/store", "crates/scheduler", "crates/metrics", "crates/wasm", "crates/stats", "crates/worker", "crates/import"]
 resolver = "3"
 exclude = ["vendor/fsrs"]
 

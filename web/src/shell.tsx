@@ -1,7 +1,7 @@
 import { HugeiconsIcon } from '@hugeicons/react'
 import {
   Activity01Icon, BookOpen01Icon, Brain02Icon, Calendar03Icon, Cancel01Icon, Cards01Icon, ChartLineData02Icon,
-  Analytics01Icon, FileEditIcon, Leaf01Icon, MoreHorizontalIcon, SidebarLeft01Icon, Target02Icon, TestTube01Icon,
+  Analytics01Icon, FileEditIcon, FileImportIcon, Leaf01Icon, MoreHorizontalIcon, SidebarLeft01Icon, Target02Icon, TestTube01Icon,
 } from '@hugeicons/core-free-icons'
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import Aurora from './components/react-bits/Aurora'
@@ -26,6 +26,7 @@ export const groups: Group[] = [
       { href: '#work-samples', label: 'Work samples', icon: FileEditIcon, blurb: 'Compare first answers across practice sessions.' },
       { href: '#meditation', label: 'Meditation', icon: Leaf01Icon, blurb: 'Practise noticing and returning.' },
       { href: '#weekly', label: 'Weekly report', icon: Analytics01Icon, blurb: 'What you covered, recalled and applied this week.' },
+      { href: '#imports', label: 'Import', icon: FileImportIcon, blurb: 'Bring in Anki decks and past DSA solves.' },
     ],
   },
   {

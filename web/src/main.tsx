@@ -14,6 +14,7 @@ import DailyContext from './daily-context'
 import Evidence from './evidence'
 import Experiments from './experiments'
 import WeeklyReport from './weekly-report'
+import Imports from './imports'
 import Study from './study'
 import Attention from './attention'
 import Reviews from './reviews'
@@ -225,6 +226,7 @@ function App({ offline, account, reconnect }: { offline: boolean; account?: Reac
         <Study active={page === '#study'} />
         <Experiments active={page === '#experiments'} />
         <WeeklyReport active={page === '#weekly'} />
+        <Imports active={page === '#imports'} />
         <Evidence active={page === '#evidence'} />
 
         <section id="work-samples" hidden={page !== '#work-samples'} aria-labelledby="history-title">
